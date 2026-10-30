@@ -354,16 +354,16 @@ Additive migration (new function only); rollback = `drop function public.remove_
 
 #### Manual
 
-- [x] 3.3 Dialog opens, Cancel keeps the row, Confirm removes it without reload
+- [x] 3.3 Dialog opens, Cancel keeps the row, Confirm removes it without reload — f7d244a
 
 ### Phase 4: End-to-end verification and docs
 
 #### Automated
 
-- [x] 4.1 Full gate green (test, lint, astro check, build, db:test)
-- [x] 4.2 Playwright passes twice in a row
-- [x] 4.3 Smoke passes against preview
+- [x] 4.1 Full gate green (test, lint, astro check, build, db:test) — f7d244a
+- [x] 4.2 Playwright passes twice in a row — f7d244a
+- [x] 4.3 Smoke passes against preview — f7d244a
 
 #### Manual
 
-- [x] 4.4 Click path by hand: teacher removes student, student is denied
+- [x] 4.4 Click path by hand: teacher removes student, student is denied — f7d244a
