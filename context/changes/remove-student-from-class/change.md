@@ -1,7 +1,7 @@
 ---
 change_id: remove-student-from-class
 title: Teacher removes a student from a class
-status: preparing
+status: plan_reviewed
 created: 2026-10-30
 updated: 2026-10-30
 archived_at: null
