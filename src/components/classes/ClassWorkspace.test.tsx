@@ -32,6 +32,16 @@ function getElement<T extends Element>(selector: string, type: new () => T): T {
   return element;
 }
 
+// Each class card loads its roster; answer those calls separately so the workspace mocks keep their sequence.
+function withEmptyRosters(workspaceFetch: (input: string, init?: RequestInit) => unknown): ReturnType<typeof vi.fn> {
+  return vi.fn((input: string, init?: RequestInit) => {
+    if (input.endsWith("/members")) {
+      return Promise.resolve({ ok: true, json: vi.fn().mockResolvedValue({ members: [] }) });
+    }
+    return workspaceFetch(input, init);
+  });
+}
+
 beforeEach(() => vi.restoreAllMocks());
 afterEach(() => {
   if (root !== undefined) {
@@ -49,19 +59,21 @@ describe("ClassWorkspace", () => {
   it("lists classes and their generated codes", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: vi.fn().mockResolvedValue({
-          classes: [
-            {
-              id: "00000000-0000-4000-8000-000000000001",
-              name: "4A",
-              classCode: "AB12CD34",
-              createdAt: "2026-10-02T10:00:00.000Z",
-            },
-          ],
+      withEmptyRosters(
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: vi.fn().mockResolvedValue({
+            classes: [
+              {
+                id: "00000000-0000-4000-8000-000000000001",
+                name: "4A",
+                classCode: "AB12CD34",
+                createdAt: "2026-10-02T10:00:00.000Z",
+              },
+            ],
+          }),
         }),
-      }),
+      ),
     );
     const workspaceContainer = renderWorkspace();
     await act(async () => {
@@ -93,7 +105,7 @@ describe("ClassWorkspace", () => {
           },
         }),
       });
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withEmptyRosters(fetchMock));
     const workspaceContainer = renderWorkspace();
     await act(async () => {
       await Promise.resolve();

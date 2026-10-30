@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ClipboardCheck, ListChecks } from "lucide-react";
 
+import ClassRoster from "@/components/classes/ClassRoster";
 import CreateClassForm from "@/components/classes/CreateClassForm";
 import InviteStudentsForm from "@/components/classes/InviteStudentsForm";
 import TeacherDisplayNameForm from "@/components/classes/TeacherDisplayNameForm";
@@ -76,6 +77,7 @@ export default function ClassWorkspace({ displayName = null }: ClassWorkspacePro
                 <p className="text-primary font-mono text-sm font-semibold">Kod: {classSummary.classCode}</p>
               </div>
               <InviteStudentsForm classId={classSummary.id} />
+              <ClassRoster classId={classSummary.id} classTitle={classSummary.name} />
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                 <Button asChild className="min-h-11 w-full sm:w-auto">
                   <a href={`/classes/${encodeURIComponent(classSummary.id)}/assign`}>

@@ -338,19 +338,19 @@ Additive migration (new function only); rollback = `drop function public.remove_
 
 #### Automated
 
-- [x] 2.1 Handler and service tests pass
-- [x] 2.2 Lint, types, build pass
+- [x] 2.1 Handler and service tests pass — 132b104
+- [x] 2.2 Lint, types, build pass — 132b104
 
 #### Manual
 
-- [x] 2.3 Unauthenticated DELETE returns 401 JSON
+- [x] 2.3 Unauthenticated DELETE returns 401 JSON — 132b104
 
 ### Phase 3: Roster UI with confirmation
 
 #### Automated
 
-- [ ] 3.1 Component tests pass
-- [ ] 3.2 Lint, types, build pass
+- [x] 3.1 Component tests pass
+- [x] 3.2 Lint, types, build pass
 
 #### Manual
 
