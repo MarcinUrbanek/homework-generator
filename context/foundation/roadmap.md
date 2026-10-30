@@ -50,7 +50,7 @@ Primary-school classroom math teachers in Poland need many distinct exercises at
 | S-06 | assign-distinct-homework      | teacher can choose an exercise count and assign each selected student a distinct set from one approved difficulty bucket | S-02, S-05    | US-01, FR-010                 | done        |
 | S-07 | submit-and-score-homework     | student can open homework, submit answers, and immediately see pass or fail from the defined score rule                  | S-06          | US-01, FR-011, FR-012, FR-013 | done        |
 | S-08 | review-submission-feedback    | teacher can review submitted answers and provide feedback that the student can later view                                | S-07          | US-01, FR-013                 | done        |
-| S-09 | remove-student-from-class     | teacher can remove one student from a class they own; the student loses the class and its homework, history stays        | S-05, S-08    | FR-001, FR-002, FR-013        | in-progress |
+| S-09 | remove-student-from-class     | teacher can remove one student from a class they own; the student loses the class and its homework, history stays        | S-05, S-08    | FR-001, FR-002, FR-013        | done        |
 
 ## Streams
 
@@ -197,7 +197,7 @@ What's already in place in the codebase as of `2026-09-21` (auto-researched and 
 - **Blockers:** —
 - **Unknowns:** Re-joining after removal stays possible by class code or a new invitation (accepted limitation).
 - **Risk:** A removal that leaves student access open, or that deletes teacher-side history; covered by pgTAP, handler, component and E2E tests.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -231,3 +231,4 @@ What's already in place in the codebase as of `2026-09-21` (auto-researched and 
 - **S-06: teacher can choose an exercise count and assign each selected student a distinct set from one approved difficulty bucket** — Archived 2026-10-09 → `context/archive/2026-10-08-assign-distinct-homework/`. Lesson: —.
 - **S-07: student can open homework, submit answers, and immediately see pass or fail from the defined score rule** — Archived 2026-10-12 → `context/archive/2026-10-09-submit-and-score-homework/`. Lesson: —.
 - **S-08: teacher can review submitted answers and provide feedback that the student can later view** — Archived 2026-10-29 → `context/archive/2026-10-29-review-submission-feedback/`. Lesson: —.
+- **S-09: teacher can remove one student from a class they own; the student loses the class and its homework while submitted results and feedback stay visible to the teacher.** — Archived 2026-10-30 → `context/archive/2026-10-30-remove-student-from-class/`. Lesson: —.

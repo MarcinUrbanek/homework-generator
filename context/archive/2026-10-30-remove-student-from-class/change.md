@@ -1,10 +1,10 @@
 ---
 change_id: remove-student-from-class
 title: Teacher removes a student from a class
-status: impl_reviewed
+status: archived
 created: 2026-10-30
 updated: 2026-10-30
-archived_at: null
+archived_at: 2026-10-30T20:19:42Z
 ---
 
 ## Notes
@@ -43,3 +43,8 @@ Commits are local only (never pushed).
   disappears without reload, the signed-in student loses the class and gets "Zadanie domowe jest niedostępne")
   plus `ClassRoster.test.tsx` (Cancel keeps the row and sends nothing). Green twice in a full Playwright run;
   red when the DELETE handler skipped the RPC. A human click-through is still recommended.
+
+### Archive note
+
+Archived with one warning accepted by the agent: review coverage misses Phase 4 (E2E spec + docs), which was
+verified by two green full Playwright runs, a deliberate break (red) and a passing smoke run.
