@@ -327,23 +327,23 @@ Additive migration (new function only); rollback = `drop function public.remove_
 
 #### Automated
 
-- [x] 1.1 Migration applies on a fresh local DB
-- [x] 1.2 pgTAP suite passes including the new file
+- [x] 1.1 Migration applies on a fresh local DB — 9df3689
+- [x] 1.2 pgTAP suite passes including the new file — 9df3689
 
 #### Manual
 
-- [x] 1.3 Migration reviewed: no delete grant to authenticated, RLS still enabled
+- [x] 1.3 Migration reviewed: no delete grant to authenticated, RLS still enabled — 9df3689
 
 ### Phase 2: Service and DELETE API route
 
 #### Automated
 
-- [ ] 2.1 Handler and service tests pass
-- [ ] 2.2 Lint, types, build pass
+- [x] 2.1 Handler and service tests pass
+- [x] 2.2 Lint, types, build pass
 
 #### Manual
 
-- [ ] 2.3 Unauthenticated DELETE returns 401 JSON
+- [x] 2.3 Unauthenticated DELETE returns 401 JSON
 
 ### Phase 3: Roster UI with confirmation
 

@@ -269,6 +269,31 @@ export interface ClassApiError {
   };
 }
 
+export const CLASS_MEMBER_REMOVAL_ERROR_CODES = [
+  "INVALID_REQUEST",
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "MEMBER_NOT_FOUND",
+  "DATABASE_UNAVAILABLE",
+  "PERSISTENCE_FAILURE",
+] as const;
+
+export type ClassMemberRemovalErrorCode = (typeof CLASS_MEMBER_REMOVAL_ERROR_CODES)[number];
+
+export interface ClassMemberRemovalSuccess {
+  removed: {
+    classId: string;
+    studentId: string;
+  };
+}
+
+export interface ClassMemberRemovalApiError {
+  error: {
+    code: ClassMemberRemovalErrorCode;
+    message: string;
+  };
+}
+
 export interface SavedExerciseFilters {
   grade: 4;
   topic: ExerciseTopicSlug;

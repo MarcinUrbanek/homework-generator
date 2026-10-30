@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CLASS_API_ERROR_CODES } from "@/types";
+import { CLASS_API_ERROR_CODES, CLASS_MEMBER_REMOVAL_ERROR_CODES } from "@/types";
 
 const uuidSchema = z.uuid();
 const nonEmptyStringSchema = z.string().trim().min(1);
@@ -83,6 +83,25 @@ export const invitationDeliveryResultSchema = z
   .object({
     email: normalizedEmailSchema,
     status: z.enum(["sent", "refreshed", "failed"]),
+  })
+  .strict();
+
+export const classMemberIdSchema = uuidSchema;
+
+export const classMemberRemovalSuccessSchema = z
+  .object({
+    removed: z.object({ classId: uuidSchema, studentId: uuidSchema }).strict(),
+  })
+  .strict();
+
+export const classMemberRemovalApiErrorSchema = z
+  .object({
+    error: z
+      .object({
+        code: z.enum(CLASS_MEMBER_REMOVAL_ERROR_CODES),
+        message: nonEmptyStringSchema,
+      })
+      .strict(),
   })
   .strict();
 
