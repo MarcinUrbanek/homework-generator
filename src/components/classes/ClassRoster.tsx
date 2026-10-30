@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UserMinus } from "lucide-react";
 
 import {
@@ -25,6 +25,7 @@ interface ClassRosterProps {
 type RosterStatus = "loading" | "ready" | "error";
 
 const REMOVAL_FALLBACK_MESSAGE = "Nie udało się usunąć ucznia z klasy. Spróbuj ponownie.";
+const CONNECTION_MESSAGE = "Nie udało się połączyć z serwerem. Spróbuj ponownie.";
 
 function formatJoinedAt(joinedAt: string): string {
   return new Date(joinedAt).toLocaleDateString("pl-PL");
@@ -35,9 +36,23 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
   const [members, setMembers] = useState<HomeworkRosterMember[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<HomeworkRosterMember | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [pendingStudentId, setPendingStudentId] = useState<string | null>(null);
   const [removalError, setRemovalError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const triggerButton = useRef<HTMLButtonElement | null>(null);
+  const heading = useRef<HTMLHeadingElement | null>(null);
+  const focusAfterRemoval = useRef<"heading" | "trigger" | null>(null);
+  const removalConfirmed = useRef(false);
+
+  // The dialog closes before the request settles; move focus once the outcome is rendered.
+  useEffect(() => {
+    if (pendingStudentId !== null || focusAfterRemoval.current === null) return;
+    const target = focusAfterRemoval.current === "trigger" ? triggerButton.current : heading.current;
+    focusAfterRemoval.current = null;
+    (target?.isConnected ? target : heading.current)?.focus();
+  }, [pendingStudentId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,20 +88,37 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
   }
 
   async function removeMember(member: HomeworkRosterMember): Promise<void> {
-    if (pendingStudentId !== null) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setPendingStudentId(member.studentId);
     setRemovalError(null);
     setStatusMessage(null);
+    focusAfterRemoval.current = "trigger";
 
     try {
-      const response = await fetch(
-        `/api/classes/${encodeURIComponent(classId)}/members/${encodeURIComponent(member.studentId)}`,
-        { method: "DELETE" },
-      );
-      const value = (await response.json()) as unknown;
+      let response: Response;
+      try {
+        response = await fetch(
+          `/api/classes/${encodeURIComponent(classId)}/members/${encodeURIComponent(member.studentId)}`,
+          { method: "DELETE" },
+        );
+      } catch {
+        setRemovalError(CONNECTION_MESSAGE);
+        return;
+      }
+
+      // An HTML error page (e.g. a 502 from the edge) still means the server answered.
+      let value: unknown = null;
+      try {
+        value = await response.json();
+      } catch {
+        value = null;
+      }
+
       if (response.ok && classMemberRemovalSuccessSchema.safeParse(value).success) {
         dropMember(member.studentId);
         setStatusMessage(`Usunięto ${member.email} z klasy.`);
+        focusAfterRemoval.current = "heading";
         return;
       }
 
@@ -95,12 +127,12 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
         // Already gone (e.g. removed in another tab): the roster now matches the server.
         dropMember(member.studentId);
         setStatusMessage(failure.data.error.message);
+        focusAfterRemoval.current = "heading";
         return;
       }
       setRemovalError(failure.success ? failure.data.error.message : REMOVAL_FALLBACK_MESSAGE);
-    } catch {
-      setRemovalError("Nie udało się połączyć z serwerem. Spróbuj ponownie.");
     } finally {
+      submitting.current = false;
       setPendingStudentId(null);
     }
   }
@@ -109,7 +141,7 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
 
   return (
     <section aria-labelledby={headingId} className="mt-5 border-t pt-4">
-      <h4 id={headingId} className="text-base font-semibold">
+      <h4 id={headingId} ref={heading} tabIndex={-1} className="text-base font-semibold outline-none">
         Uczniowie
       </h4>
 
@@ -149,10 +181,12 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="text-destructive hover:text-destructive min-h-9 w-full sm:w-auto"
+                  className="text-destructive hover:text-destructive min-h-11 w-full sm:w-auto"
                   disabled={pendingStudentId !== null}
-                  onClick={() => {
+                  onClick={(event) => {
+                    triggerButton.current = event.currentTarget;
                     setConfirmTarget(member);
+                    setDialogOpen(true);
                   }}
                 >
                   <UserMinus aria-hidden="true" />
@@ -165,13 +199,18 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
         </ul>
       )}
 
-      <AlertDialog
-        open={confirmTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmTarget(null);
-        }}
-      >
-        <AlertDialogContent>
+      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            // The dialog has no Radix trigger; return focus ourselves. A confirmed removal moves focus later.
+            event.preventDefault();
+            if (removalConfirmed.current) {
+              removalConfirmed.current = false;
+              return;
+            }
+            triggerButton.current?.focus();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Usunąć ucznia z klasy?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -184,7 +223,9 @@ export default function ClassRoster({ classId, classTitle }: ClassRosterProps) {
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                if (confirmTarget) void removeMember(confirmTarget);
+                if (!confirmTarget) return;
+                removalConfirmed.current = true;
+                void removeMember(confirmTarget);
               }}
             >
               Usuń z klasy

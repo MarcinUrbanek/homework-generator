@@ -188,6 +188,43 @@ describe("ClassRoster", () => {
     expect(container?.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it("returns focus to the row button when the dialog is cancelled", async () => {
+    stubFetch(() => jsonResponse(200, {}));
+    await renderRoster();
+
+    const openDialog = await openDialogFor(studentA.email);
+    await click(buttonByText("Anuluj", openDialog));
+
+    const row = rowFor(studentA.email);
+    if (!row) throw new Error("Expected row to stay");
+    expect(document.activeElement).toBe(buttonByText("Usuń z klasy", row));
+  });
+
+  it("moves focus to the roster heading after a successful removal", async () => {
+    stubFetch(() => jsonResponse(200, { removed: { classId, studentId: studentA.studentId } }));
+    await renderRoster();
+
+    const openDialog = await openDialogFor(studentA.email);
+    await click(buttonByText("Usuń z klasy", openDialog));
+
+    expect(document.activeElement?.textContent).toBe("Uczniowie");
+  });
+
+  it("uses the removal fallback, not the connection message, when the server answers with a non-JSON page", async () => {
+    stubFetch(() =>
+      Promise.resolve({ ok: false, status: 502, json: vi.fn().mockRejectedValue(new SyntaxError("Unexpected <")) }),
+    );
+    await renderRoster();
+
+    const openDialog = await openDialogFor(studentA.email);
+    await click(buttonByText("Usuń z klasy", openDialog));
+
+    expect(container?.querySelector('[role="alert"]')?.textContent).toBe(
+      "Nie udało się usunąć ucznia z klasy. Spróbuj ponownie.",
+    );
+    expect(rowFor(studentA.email)).toBeDefined();
+  });
+
   it("reports a roster that cannot be loaded without throwing", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(undefined));
     await renderRoster();

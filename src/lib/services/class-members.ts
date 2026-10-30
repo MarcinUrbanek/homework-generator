@@ -50,10 +50,10 @@ export async function isOwnedClass(client: RequestClient, classId: string): Prom
   }
 
   const parsed = supabaseResponseSchema.safeParse(response);
-  if (!parsed.success) throw new ClassMemberServiceError("PERSISTENCE_FAILURE");
+  if (!parsed.success) throw new ClassMemberServiceError("PERSISTENCE_FAILURE", { cause: parsed.error });
   if (parsed.data.error !== null) throw serviceErrorFor(parsed.data.error);
   const row = ownedClassRowSchema.safeParse(parsed.data.data ?? null);
-  if (!row.success) throw new ClassMemberServiceError("PERSISTENCE_FAILURE");
+  if (!row.success) throw new ClassMemberServiceError("PERSISTENCE_FAILURE", { cause: row.error });
   return row.data?.id === classId;
 }
 
@@ -66,6 +66,6 @@ export async function removeClassMember(client: RequestClient, classId: string, 
   }
 
   const parsed = supabaseResponseSchema.safeParse(response);
-  if (!parsed.success) throw new ClassMemberServiceError("PERSISTENCE_FAILURE");
+  if (!parsed.success) throw new ClassMemberServiceError("PERSISTENCE_FAILURE", { cause: parsed.error });
   if (parsed.data.error !== null) throw serviceErrorFor(parsed.data.error);
 }

@@ -1,6 +1,6 @@
 begin;
 
-select plan(31);
+select plan(32);
 
 insert into auth.users (
   id,
@@ -102,6 +102,18 @@ select ok(
 select ok(
   not has_function_privilege('anon', 'public.remove_class_member(uuid, uuid)', 'execute'),
   'Anonymous sessions cannot execute class member removal'
+);
+select ok(
+  (select proacl is not null from pg_catalog.pg_proc where oid = 'public.remove_class_member(uuid, uuid)'::regprocedure)
+  and not exists (
+    select 1
+    from pg_catalog.pg_proc as proc
+    cross join lateral pg_catalog.aclexplode(proc.proacl) as acl
+    where proc.oid = 'public.remove_class_member(uuid, uuid)'::regprocedure
+      and acl.grantee = 0
+      and acl.privilege_type = 'EXECUTE'
+  ),
+  'PUBLIC has no execute grant on class member removal'
 );
 select ok(
   has_function_privilege('authenticated', 'public.remove_class_member(uuid, uuid)', 'execute'),

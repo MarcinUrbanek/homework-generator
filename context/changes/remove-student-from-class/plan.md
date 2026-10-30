@@ -349,8 +349,8 @@ Additive migration (new function only); rollback = `drop function public.remove_
 
 #### Automated
 
-- [x] 3.1 Component tests pass
-- [x] 3.2 Lint, types, build pass
+- [x] 3.1 Component tests pass — cb06f5f
+- [x] 3.2 Lint, types, build pass — cb06f5f
 
 #### Manual
 

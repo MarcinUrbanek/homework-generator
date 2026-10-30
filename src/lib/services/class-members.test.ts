@@ -68,7 +68,11 @@ describe("removeClassMember", () => {
   it("rejects a malformed client response as a persistence failure", async () => {
     const { client } = rpcClient("unexpected");
 
-    expect(await failureCode(removeClassMember(client, classId, studentId))).toBe("PERSISTENCE_FAILURE");
+    const error = await removeClassMember(client, classId, studentId).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ClassMemberServiceError);
+    expect((error as ClassMemberServiceError).code).toBe("PERSISTENCE_FAILURE");
+    expect((error as ClassMemberServiceError).cause).toBeDefined();
   });
 });
 
