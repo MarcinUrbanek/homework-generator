@@ -36,3 +36,10 @@ teacher who owns a class removes one enrolled student from that class roster.
 
 Work mode: agent works alone; skill questions are answered from these decisions and recorded in this folder.
 Commits are local only (never pushed).
+
+### Verification evidence for manual Progress rows (agent-verified; owner to re-check by hand)
+
+- 3.3 and 4.4 were verified by `tests/e2e/remove-student-from-class.spec.ts` (teacher confirms the dialog, row
+  disappears without reload, the signed-in student loses the class and gets "Zadanie domowe jest niedostępne")
+  plus `ClassRoster.test.tsx` (Cancel keeps the row and sends nothing). Green twice in a full Playwright run;
+  red when the DELETE handler skipped the RPC. A human click-through is still recommended.

@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 // The Cloudflare preview keeps the service-role key in .dev.vars; playwright.config.ts only loads .env.
 if (!process.env.SUPABASE_SERVICE_ROLE_KEY && existsSync(".dev.vars")) process.loadEnvFile(".dev.vars");
 
-function localAdminClient() {
+export function localAdminClient() {
   const url = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceRoleKey) {
@@ -36,6 +36,23 @@ export async function createLocalStudent(tag: string): Promise<LocalAccount> {
   if (removed.error) throw removed.error;
   const inserted = await admin.from("profile_roles").insert({ user_id: id, role: "student" });
   if (inserted.error) throw inserted.error;
+
+  return { id, email, password };
+}
+
+// A fresh teacher for tests that must not touch the shared E2E teacher's data; sign-up's default role is teacher.
+export async function createLocalTeacher(tag: string): Promise<LocalAccount> {
+  const admin = localAdminClient();
+  const email = `e2e.${tag}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.test`;
+  const password = `E2e!${crypto.randomUUID()}`;
+
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error) throw created.error;
+  const id = created.data.user.id;
+
+  const roles = await admin.from("profile_roles").select("role").eq("user_id", id);
+  if (roles.error) throw roles.error;
+  if (!roles.data.some(({ role }) => role === "teacher")) throw new Error(`Teacher role missing for ${email}`);
 
   return { id, email, password };
 }

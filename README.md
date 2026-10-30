@@ -169,6 +169,10 @@ Submission is final. The review screen counts every blank answer, including an e
 
 Leaving a class removes access to that class's homework: its list entries are hidden and detail, submission, result reload, and equivalent retry requests are unavailable. The student UI clears displayed answer/result content after an access-denied response. Do not use a teacher account or an assignment identifier as a substitute for current student membership.
 
+### Removing a student from a class
+
+On `/classes`, each class card lists its students under **Uczniowie**. The owning teacher can click **Usuń z klasy** next to a student and confirm the dialog; the row disappears without a page reload. Only the class membership is deleted (`DELETE /api/classes/[classId]/members/[studentId]`, backed by the `remove_class_member` database function): the student immediately loses the class, its homework list entries, and access to its homework pages, while their submitted results and feedback stay visible to the teacher on the homework review pages (marked as no longer a member). Only the class owner can remove members; other teachers and students get a generic `403`, and removing someone who is no longer a member returns `404`. Known limitation: a removed student can re-join with the class code or a new invitation.
+
 ### Verifying the student flow
 
 For a live check, start the local Supabase stack with the repository migrations applied and run the app with `SUPABASE_URL` and `SUPABASE_KEY` configured. Use one teacher and two independently enrolled student accounts:
@@ -178,7 +182,7 @@ To generate disposable local test accounts and the class, certified exercises, a
 1. Assign separate two- and five-exercise homework to the students. Confirm each list/detail shows only that student's allocation and that no canonical answer, verifier data, or classmate data appears in rendered HTML or network responses.
 2. On separate assignments, test one of two correct, two of five correct, three of five correct, and all blank. Confirm pass, fail, pass, and fail. Try a grouped number, a large integer string, prose, a decimal, a negative number, and malformed grouping.
 3. Simulate a lost response and retry without changing the vector; then try a different vector from another tab. Confirm the persisted result remains final and the conflict view loads that saved result.
-4. Remove a student's class membership and verify that list, detail, submit, result reload, and equivalent retry are denied. Check anonymous deep-link return after sign-in and student-only, teacher-only, dual-role, and not-yet-enrolled dashboard entry points.
+4. Remove a student from the class (on `/classes`, **Usuń z klasy** → confirm) and verify that list, detail, submit, result reload, and equivalent retry are denied. Check anonymous deep-link return after sign-in and student-only, teacher-only, dual-role, and not-yet-enrolled dashboard entry points.
 5. Check keyboard-only use, screen-reader status and focus movement, a narrow viewport, empty/unavailable states, and a recoverable network failure.
 
 The implementation's focused UI/role tests are `npm test -- src/components/homework/StudentHomeworkForm.test.tsx src/lib/services/profile-roles.test.ts`. Broader validation commands are `npm test`, `npm run db:test`, `npm run lint`, `npm run build`, and `npm run smoke` against a configured running app and local Supabase. Record observed outcomes in `context/changes/submit-and-score-homework/manual-verification.md`; do not mark a check complete without evidence.

@@ -3,7 +3,7 @@ project: "Homework generator"
 version: 1
 status: draft
 created: 2026-09-21
-updated: 2026-10-29
+updated: 2026-10-30
 prd_version: 1
 main_goal: market-feedback
 top_blocker: time
@@ -39,17 +39,18 @@ Primary-school classroom math teachers in Poland need many distinct exercises at
 
 ## At a glance
 
-| ID   | Change ID                     | Outcome (user can ...)                                                                                                   | Prerequisites | PRD refs                      | Status   |
-| ---- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------- | ----------------------------- | -------- |
-| F-01 | verified-exercise-persistence | (foundation) approved exercises and their answer, grade, topic, and difficulty evidence can be stored and checked safely | —             | FR-006, FR-008, FR-009        | done |
-| S-01 | request-polish-exercises      | teacher can choose a supported grade, topic, and difficulty and receive Polish exercise candidates                       | —             | FR-004, FR-005, FR-007        | done |
-| S-02 | approve-first-exercise-pool   | teacher can verify a batch, approve valid exercises, and save the first exercise pool                                    | F-01, S-01    | FR-006, FR-007, FR-008        | done |
-| S-03 | reuse-saved-exercises         | teacher can find and reuse approved exercises by grade and topic                                                         | S-02          | FR-009                        | done |
-| S-04 | invite-students-to-class      | teacher can sign in, create a class, and invite students by email                                                        | —             | FR-001, FR-002                | done |
-| S-05 | join-teacher-managed-class    | student can sign in and join a class through a code or direct invitation link                                            | S-04          | FR-001, FR-003                | done |
-| S-06 | assign-distinct-homework      | teacher can choose an exercise count and assign each selected student a distinct set from one approved difficulty bucket | S-02, S-05    | US-01, FR-010                 | done |
-| S-07 | submit-and-score-homework     | student can open homework, submit answers, and immediately see pass or fail from the defined score rule                  | S-06          | US-01, FR-011, FR-012, FR-013 | done |
-| S-08 | review-submission-feedback    | teacher can review submitted answers and provide feedback that the student can later view                                | S-07          | US-01, FR-013                 | done |
+| ID   | Change ID                     | Outcome (user can ...)                                                                                                   | Prerequisites | PRD refs                      | Status      |
+| ---- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------- | ----------------------------- | ----------- |
+| F-01 | verified-exercise-persistence | (foundation) approved exercises and their answer, grade, topic, and difficulty evidence can be stored and checked safely | —             | FR-006, FR-008, FR-009        | done        |
+| S-01 | request-polish-exercises      | teacher can choose a supported grade, topic, and difficulty and receive Polish exercise candidates                       | —             | FR-004, FR-005, FR-007        | done        |
+| S-02 | approve-first-exercise-pool   | teacher can verify a batch, approve valid exercises, and save the first exercise pool                                    | F-01, S-01    | FR-006, FR-007, FR-008        | done        |
+| S-03 | reuse-saved-exercises         | teacher can find and reuse approved exercises by grade and topic                                                         | S-02          | FR-009                        | done        |
+| S-04 | invite-students-to-class      | teacher can sign in, create a class, and invite students by email                                                        | —             | FR-001, FR-002                | done        |
+| S-05 | join-teacher-managed-class    | student can sign in and join a class through a code or direct invitation link                                            | S-04          | FR-001, FR-003                | done        |
+| S-06 | assign-distinct-homework      | teacher can choose an exercise count and assign each selected student a distinct set from one approved difficulty bucket | S-02, S-05    | US-01, FR-010                 | done        |
+| S-07 | submit-and-score-homework     | student can open homework, submit answers, and immediately see pass or fail from the defined score rule                  | S-06          | US-01, FR-011, FR-012, FR-013 | done        |
+| S-08 | review-submission-feedback    | teacher can review submitted answers and provide feedback that the student can later view                                | S-07          | US-01, FR-013                 | done        |
+| S-09 | remove-student-from-class     | teacher can remove one student from a class they own; the student loses the class and its homework, history stays        | S-05, S-08    | FR-001, FR-002, FR-013        | in-progress |
 
 ## Streams
 
@@ -186,19 +187,32 @@ What's already in place in the codebase as of `2026-09-21` (auto-researched and 
 - **Risk:** Feedback must remain isolated to the intended student, so this follows the exercised submission and result-access path.
 - **Status:** done
 
+### S-09: Remove a student from a class
+
+- **Outcome:** teacher can remove one student from a class they own; the student loses the class and its homework while submitted results and feedback stay visible to the teacher.
+- **Change ID:** remove-student-from-class
+- **PRD refs:** FR-001, FR-002, FR-013
+- **Prerequisites:** S-05, S-08
+- **Parallel with:** —
+- **Blockers:** —
+- **Unknowns:** Re-joining after removal stays possible by class code or a new invitation (accepted limitation).
+- **Risk:** A removal that leaves student access open, or that deletes teacher-side history; covered by pgTAP, handler, component and E2E tests.
+- **Status:** in-progress
+
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                     | Suggested issue title                              | Ready for `/10x-plan` | Notes                                   |
-| ---------- | ----------------------------- | -------------------------------------------------- | --------------------- | --------------------------------------- |
-| F-01       | verified-exercise-persistence | Establish verifiable approved-exercise persistence | yes                   | Unlocks north-star slice S-02.          |
-| S-01       | request-polish-exercises      | Let teachers request Polish exercise candidates    | yes                   | Can proceed in parallel with F-01.      |
-| S-02       | approve-first-exercise-pool   | Approve and save the first exercise pool           | no                    | Requires F-01 and S-01.                 |
-| S-03       | reuse-saved-exercises         | Find and reuse approved exercises                  | no                    | Requires S-02.                          |
-| S-04       | invite-students-to-class      | Create a class and invite students                 | yes                   | Protected-route behavior is decided.    |
-| S-05       | join-teacher-managed-class    | Join a class by code or invitation                 | no                    | Requires S-04.                          |
-| S-06       | assign-distinct-homework      | Assign distinct homework sets                      | no                    | Requires S-02 and S-05.                 |
-| S-07       | submit-and-score-homework     | Submit homework and release pass or fail           | no                    | Requires S-06.                          |
-| S-08       | review-submission-feedback    | Review answers and provide student feedback        | no                    | Requires S-07.                          |
+| Roadmap ID | Change ID                     | Suggested issue title                              | Ready for `/10x-plan` | Notes                                |
+| ---------- | ----------------------------- | -------------------------------------------------- | --------------------- | ------------------------------------ |
+| F-01       | verified-exercise-persistence | Establish verifiable approved-exercise persistence | yes                   | Unlocks north-star slice S-02.       |
+| S-01       | request-polish-exercises      | Let teachers request Polish exercise candidates    | yes                   | Can proceed in parallel with F-01.   |
+| S-02       | approve-first-exercise-pool   | Approve and save the first exercise pool           | no                    | Requires F-01 and S-01.              |
+| S-03       | reuse-saved-exercises         | Find and reuse approved exercises                  | no                    | Requires S-02.                       |
+| S-04       | invite-students-to-class      | Create a class and invite students                 | yes                   | Protected-route behavior is decided. |
+| S-05       | join-teacher-managed-class    | Join a class by code or invitation                 | no                    | Requires S-04.                       |
+| S-06       | assign-distinct-homework      | Assign distinct homework sets                      | no                    | Requires S-02 and S-05.              |
+| S-07       | submit-and-score-homework     | Submit homework and release pass or fail           | no                    | Requires S-06.                       |
+| S-08       | review-submission-feedback    | Review answers and provide student feedback        | no                    | Requires S-07.                       |
+| S-09       | remove-student-from-class     | Teacher removes a student from a class             | no                    | Tracked as GitHub issue #20 (CH-10). |
 
 ## Parked
 
@@ -207,6 +221,7 @@ What's already in place in the codebase as of `2026-09-21` (auto-researched and 
 ## Milestone History
 
 ## Done
+
 - **F-01: (foundation) approved exercises and their answer, grade, topic, and difficulty evidence can be stored and checked safely** — Archived 2026-09-23 → `context/archive/2026-09-23-verified-exercise-persistence/`. Lesson: —.
 - **S-01: teacher can choose a supported grade, topic, and difficulty and receive Polish exercise candidates** — Archived 2026-09-28 → `context/archive/2026-09-24-request-polish-exercises/`. Lesson: —.
 - **S-02: teacher can verify a batch, approve valid exercises, and save the first exercise pool** — Archived 2026-09-30 → `context/archive/2026-09-29-approve-first-exercise-pool/`. Lesson: —.
