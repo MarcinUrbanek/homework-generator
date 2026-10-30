@@ -327,12 +327,12 @@ Additive migration (new function only); rollback = `drop function public.remove_
 
 #### Automated
 
-- [ ] 1.1 Migration applies on a fresh local DB
-- [ ] 1.2 pgTAP suite passes including the new file
+- [x] 1.1 Migration applies on a fresh local DB
+- [x] 1.2 pgTAP suite passes including the new file
 
 #### Manual
 
-- [ ] 1.3 Migration reviewed: no delete grant to authenticated, RLS still enabled
+- [x] 1.3 Migration reviewed: no delete grant to authenticated, RLS still enabled
 
 ### Phase 2: Service and DELETE API route
 
