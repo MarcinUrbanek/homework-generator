@@ -35,7 +35,7 @@ export default defineConfig({
     // Production-like build + preview, on the port above.
     command: `npm run build && npm run preview -- --port ${PORT}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI || process.env.E2E_REUSE_EXISTING_SERVER === "true",
     timeout: 180_000,
     // Astro 7 moves `astro preview` into a background daemon when it detects an agent; keep it in the foreground.
     env: { ASTRO_PREVIEW_BACKGROUND: "1" },
