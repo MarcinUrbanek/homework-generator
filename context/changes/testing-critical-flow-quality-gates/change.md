@@ -1,7 +1,7 @@
 ---
 change_id: testing-critical-flow-quality-gates
 title: Wire critical-flow quality gates into CI
-status: implementing
+status: implemented
 created: 2026-12-05
 updated: 2026-12-05
 archived_at: null
