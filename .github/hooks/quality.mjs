@@ -120,16 +120,35 @@ function collectPaths(value, results = new Set()) {
   return results;
 }
 
+function collectPatchPaths(value, results) {
+  if (typeof value === "string") {
+    if (!value.includes("*** Begin Patch")) return results;
+    for (const match of value.matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)) {
+      results.add(match[1].trim());
+    }
+    for (const match of value.matchAll(/^\*\*\* Move to: (.+)$/gm)) {
+      results.add(match[1].trim());
+    }
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectPatchPaths(item, results);
+  } else if (value && typeof value === "object") {
+    for (const item of Object.values(value)) collectPatchPaths(item, results);
+  }
+  return results;
+}
+
 function editPaths(input) {
-  let toolInput = input.tool_input;
-  if (!toolInput && typeof input.toolArgs === "string") {
+  let toolArgs = input.toolArgs;
+  if (typeof toolArgs === "string") {
     try {
-      toolInput = JSON.parse(input.toolArgs);
+      toolArgs = JSON.parse(toolArgs);
     } catch {
-      toolInput = null;
+      // apply_patch can pass the raw patch text instead of a JSON object.
     }
   }
-  return [...collectPaths(toolInput)];
+  const results = collectPaths(toolArgs);
+  collectPatchPaths(toolArgs, results);
+  return [...results];
 }
 
 function isReadOnlyTool(toolName) {
@@ -193,7 +212,7 @@ function runRelatedTests(root, file) {
 }
 
 function postToolUse(input) {
-  if (isReadOnlyTool(input.tool_name ?? input.toolName)) return [];
+  if (isReadOnlyTool(input.toolName)) return [];
 
   const failures = [];
   for (const rawPath of editPaths(input)) {
@@ -206,7 +225,7 @@ function postToolUse(input) {
       if (!fileRepository || !scriptRepository || !sameRepository(fileRepository, scriptRepository)) continue;
       repository = fileRepository;
     }
-    registerRepository(input.session_id ?? input.sessionId, repository.root);
+    registerRepository(input.sessionId, repository.root);
 
     try {
       const result = checkEditedFile(repository.root, file);
@@ -278,7 +297,7 @@ function checkChangedRepository(repository, files, failures) {
 }
 
 function stop(input) {
-  const sessionId = input.session_id ?? input.sessionId;
+  const sessionId = input.sessionId;
   if (input.stop_hook_active === true) {
     clearRegisteredRepositories(sessionId);
     return [];
@@ -321,23 +340,17 @@ function stop(input) {
 function emitFailure(eventName, failures) {
   if (failures.length === 0) return;
   const details = failures.join("\n\n").slice(0, 9000);
-  if (eventName === "Stop") {
+  if (eventName === "agentStop") {
     process.stdout.write(
       `${JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "Stop",
-          decision: "block",
-          reason: `Fix these quality checks before finishing:\n${details}`,
-        },
+        decision: "block",
+        reason: `Fix these quality checks before finishing:\n${details}`,
       })}\n`,
     );
-  } else if (eventName === "PostToolUse") {
+  } else if (eventName === "postToolUse") {
     process.stdout.write(
       `${JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PostToolUse",
-          additionalContext: `Fix the edited file check before continuing:\n${details}`,
-        },
+        additionalContext: `Fix the edited file check before continuing:\n${details}`,
       })}\n`,
     );
   }
@@ -349,9 +362,9 @@ function isMainModule() {
 
 if (isMainModule()) {
   const input = parseInput(fs.readFileSync(0, "utf8"));
-  const eventName = input.hook_event_name;
+  const eventName = process.argv[2];
   try {
-    const failures = eventName === "Stop" ? stop(input) : eventName === "PostToolUse" ? postToolUse(input) : [];
+    const failures = eventName === "agentStop" ? stop(input) : eventName === "postToolUse" ? postToolUse(input) : [];
     emitFailure(eventName, failures);
   } catch (error) {
     emitFailure(eventName, [`Quality hook failed:\n${error.message}`]);

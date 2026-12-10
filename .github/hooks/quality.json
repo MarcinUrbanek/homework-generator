@@ -1,19 +1,20 @@
 {
+  "version": 1,
   "hooks": {
-    "PostToolUse": [
+    "postToolUse": [
       {
         "type": "command",
-        "command": "node .github/hooks/quality.mjs",
+        "command": "node .github/hooks/quality.mjs postToolUse",
         "cwd": ".",
-        "timeout": 90
+        "timeoutSec": 90
       }
     ],
-    "Stop": [
+    "agentStop": [
       {
         "type": "command",
-        "command": "node .github/hooks/quality.mjs",
+        "command": "node .github/hooks/quality.mjs agentStop",
         "cwd": ".",
-        "timeout": 240
+        "timeoutSec": 240
       }
     ]
   }
