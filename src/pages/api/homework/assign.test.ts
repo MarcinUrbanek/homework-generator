@@ -45,7 +45,7 @@ function context(body: string, userId = "teacher"): APIContext {
   return {
     request: new Request("http://localhost/api/homework/assign", { method: "POST", body }),
     locals: { user: userId ? { id: userId } : null },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

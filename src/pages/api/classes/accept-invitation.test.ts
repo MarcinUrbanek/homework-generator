@@ -11,7 +11,7 @@ function context(body: string, userId: string | null = "student"): APIContext {
   return {
     request: new Request("http://localhost/api/classes/accept-invitation", { method: "POST", body }),
     locals: { user: userId ? { id: userId } : null },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

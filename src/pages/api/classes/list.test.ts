@@ -11,7 +11,7 @@ function context(userId: string | null = "teacher"): APIContext {
   return {
     request: new Request("http://localhost/api/classes/list"),
     locals: { user: userId ? { id: userId } : null },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

@@ -14,7 +14,7 @@ function context(body: string, userId = "teacher"): APIContext {
   return {
     request: new Request("http://localhost/api/classes/create", { method: "POST", body }),
     locals: { user: { id: userId } },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

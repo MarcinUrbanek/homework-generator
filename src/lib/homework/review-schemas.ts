@@ -30,7 +30,7 @@ export const homeworkReviewIdSchema = uuidSchema;
 export const homeworkFeedbackRequestSchema = z
   .object({
     feedback: z.string().refine((value) => trimHomeworkFeedback(value).length <= HOMEWORK_FEEDBACK_MAX_LENGTH, {
-      message: `Feedback must be at most ${String(HOMEWORK_FEEDBACK_MAX_LENGTH)} characters`,
+      error: `Feedback must be at most ${String(HOMEWORK_FEEDBACK_MAX_LENGTH)} characters`,
     }),
   })
   .strict();

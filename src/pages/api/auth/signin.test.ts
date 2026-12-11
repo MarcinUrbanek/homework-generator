@@ -15,7 +15,7 @@ function contextFor(values: Record<string, string>): APIContext {
       method: "POST",
       body: new URLSearchParams(values),
     }),
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
     redirect: (location: string) => new Response(null, { status: 303, headers: { Location: location } }),
   } as APIContext;
 }

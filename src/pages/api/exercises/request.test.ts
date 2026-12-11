@@ -66,7 +66,7 @@ function contextFor(body: string, userId: string | null = teacherId): APIContext
       body,
     }),
     locals: { user: userId ? authenticatedUser(userId) : null },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

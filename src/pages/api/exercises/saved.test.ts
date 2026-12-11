@@ -21,7 +21,7 @@ function contextFor(query = "grade=4&topic=addition-subtraction", userId = teach
   return {
     request: new Request(`http://localhost/api/exercises/saved?${query}`),
     locals: { user: { id: userId } },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

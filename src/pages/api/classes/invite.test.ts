@@ -25,7 +25,7 @@ function context(body = JSON.stringify(request), userId = "teacher"): APIContext
   return {
     request: new Request("http://localhost/api/classes/invite", { method: "POST", body }),
     locals: { user: { id: userId } },
-    cookies: {},
+    cookies: {} as unknown as APIContext["cookies"],
   } as APIContext;
 }
 

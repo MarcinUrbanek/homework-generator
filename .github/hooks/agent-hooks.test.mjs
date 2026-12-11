@@ -85,9 +85,9 @@ function createFixture(options = {}) {
   return root;
 }
 
-function runHook(root, payload, options = {}) {
+function runHook(root, eventName, payload, options = {}) {
   const serialized = typeof payload === "string" ? payload : JSON.stringify(payload);
-  return spawnSync(process.execPath, [path.join(root, hookRelativePath)], {
+  return spawnSync(process.execPath, [path.join(root, hookRelativePath), eventName], {
     cwd: root,
     encoding: "utf8",
     env: {
@@ -103,20 +103,18 @@ function runHook(root, payload, options = {}) {
 
 function postEvent(root, toolInput, overrides = {}) {
   return {
-    hook_event_name: "PostToolUse",
     cwd: root,
-    session_id: sessionId,
-    tool_name: "edit",
-    tool_input: toolInput,
+    sessionId,
+    toolName: "edit",
+    toolArgs: typeof toolInput === "string" ? toolInput : JSON.stringify(toolInput),
     ...overrides,
   };
 }
 
 function stopEvent(root, overrides = {}) {
   return {
-    hook_event_name: "Stop",
     cwd: root,
-    session_id: sessionId,
+    sessionId,
     stop_hook_active: false,
     ...overrides,
   };
@@ -170,7 +168,7 @@ describe("Copilot quality hooks", () => {
     const root = fixtureRoot;
     const log = path.join(os.tmpdir(), `copilot-agent-hook-log-${randomUUID()}.txt`);
     fixtures.push(log);
-    const result = runHook(root, stopEvent(root), { env: { HOOK_TEST_LOG: log } });
+    const result = runHook(root, "agentStop", stopEvent(root), { env: { HOOK_TEST_LOG: log } });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
@@ -182,7 +180,7 @@ describe("Copilot quality hooks", () => {
     writeSource(root, "src/clean.js", "export const clean = 1;\n");
     const log = path.join(os.tmpdir(), `copilot-agent-hook-log-${randomUUID()}.txt`);
     fixtures.push(log);
-    const result = runHook(root, stopEvent(root), { env: { HOOK_TEST_LOG: log } });
+    const result = runHook(root, "agentStop", stopEvent(root), { env: { HOOK_TEST_LOG: log } });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
@@ -195,19 +193,18 @@ describe("Copilot quality hooks", () => {
   test("sends a broken edited file to PostToolUse additionalContext", () => {
     const root = fixtureRoot;
     const file = writeSource(root, "src/broken.js", "export const broken = 1; // HOOK_LINT_ERROR\n");
-    const result = runHook(root, postEvent(root, { file_path: file }));
+    const result = runHook(root, "postToolUse", postEvent(root, { file_path: file }));
     const output = outputObject(result);
 
     expect(result.status).toBe(0);
-    expect(output.hookSpecificOutput.hookEventName).toBe("PostToolUse");
-    expect(output.hookSpecificOutput.additionalContext).toContain("src");
-    expect(output.hookSpecificOutput.additionalContext).toContain("HOOK_LINT_ERROR");
+    expect(output.additionalContext).toContain("src");
+    expect(output.additionalContext).toContain("HOOK_LINT_ERROR");
   });
 
   test("accepts a clean edited file without blocking output", () => {
     const root = fixtureRoot;
     const file = writeSource(root, "src/clean.ts", "export const clean: number = 1;\n");
-    const result = runHook(root, postEvent(root, { filePath: file }));
+    const result = runHook(root, "postToolUse", postEvent(root, { filePath: file }));
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
@@ -224,7 +221,7 @@ describe("Copilot quality hooks", () => {
           { filePath: path.join(root, "src", "missing.ts") },
         ],
       }),
-      postEvent(root, { filePath: brokenFile }, { tool_name: "read_file" }),
+      postEvent(root, { filePath: brokenFile }, { toolName: "read_file" }),
       postEvent(root, {}),
       {},
       "not json",
@@ -232,7 +229,7 @@ describe("Copilot quality hooks", () => {
     ];
 
     for (const payload of cases) {
-      const result = runHook(root, payload);
+      const result = runHook(root, "postToolUse", payload);
       expect(result.status).toBe(0);
       expect(result.stdout).toBe("");
       expect(result.stderr).toBe("");
@@ -245,6 +242,7 @@ describe("Copilot quality hooks", () => {
     const broken = writeSource(root, "src/nested/second.ts", "export const second = 2; // HOOK_LINT_ERROR\n");
     const result = runHook(
       root,
+      "postToolUse",
       postEvent(
         root,
         {
@@ -256,8 +254,27 @@ describe("Copilot quality hooks", () => {
     const output = outputObject(result);
 
     expect(result.status).toBe(0);
-    expect(output.hookSpecificOutput.additionalContext).toContain(path.basename(broken));
-    expect(output.hookSpecificOutput.additionalContext).toContain("HOOK_LINT_ERROR");
+    expect(output.additionalContext).toContain(path.basename(broken));
+    expect(output.additionalContext).toContain("HOOK_LINT_ERROR");
+  });
+
+  test("checks files named in raw apply_patch text", () => {
+    const root = fixtureRoot;
+    writeSource(root, "src/patched.ts", "export const patched = 1; // HOOK_LINT_ERROR\n");
+    writeSource(root, "src/moved.ts", "export const moved = 1; // HOOK_LINT_ERROR\n");
+    const patch = [
+      "*** Begin Patch",
+      "*** Update File: src/patched.ts",
+      "*** Update File: src/old-name.ts",
+      "*** Move to: src/moved.ts",
+      "*** End Patch",
+    ].join("\n");
+    const result = runHook(root, "postToolUse", postEvent(root, patch, { toolName: "apply_patch" }));
+    const output = outputObject(result);
+
+    expect(result.status).toBe(0);
+    expect(output.additionalContext).toContain("patched.ts");
+    expect(output.additionalContext).toContain("moved.ts");
   });
 
   test("blocks a high-risk edit whose related Vitest tests fail", () => {
@@ -265,16 +282,15 @@ describe("Copilot quality hooks", () => {
     const file = writeSource(root, "src/lib/services/risky.ts", "export const risky = 1;\n");
     const log = path.join(os.tmpdir(), `copilot-agent-hook-log-${randomUUID()}.txt`);
     fixtures.push(log);
-    const result = runHook(root, postEvent(root, { filePath: file }), {
+    const result = runHook(root, "postToolUse", postEvent(root, { filePath: file }), {
       env: { HOOK_TEST_LOG: log, HOOK_FAIL_VITEST: "1" },
     });
     const output = outputObject(result);
 
     expect(result.status).toBe(0);
-    expect(output.hookSpecificOutput.hookEventName).toBe("PostToolUse");
-    expect(output.hookSpecificOutput.additionalContext).toContain("Related Vitest tests failed");
-    expect(output.hookSpecificOutput.additionalContext).toContain("risky.ts");
-    expect(output.hookSpecificOutput.additionalContext).toContain("HOOK_VITEST_ERROR");
+    expect(output.additionalContext).toContain("Related Vitest tests failed");
+    expect(output.additionalContext).toContain("risky.ts");
+    expect(output.additionalContext).toContain("HOOK_VITEST_ERROR");
     expect(readFileSync(log, "utf8")).toContain("vitest:related src/lib/services/risky.ts --run");
   });
 
@@ -290,7 +306,7 @@ describe("Copilot quality hooks", () => {
       const file = writeSource(root, relativePath, "export const passing = 1;\n");
       const log = path.join(os.tmpdir(), `copilot-agent-hook-log-${randomUUID()}.txt`);
       fixtures.push(log);
-      const result = runHook(root, postEvent(root, { filePath: file }), { env: { HOOK_TEST_LOG: log } });
+      const result = runHook(root, "postToolUse", postEvent(root, { filePath: file }), { env: { HOOK_TEST_LOG: log } });
 
       expect(result.status).toBe(0);
       expect(result.stdout).toBe("");
@@ -306,7 +322,7 @@ describe("Copilot quality hooks", () => {
       const file = writeSource(root, relativePath, "export const outside = 1;\n");
       const log = path.join(os.tmpdir(), `copilot-agent-hook-log-${randomUUID()}.txt`);
       fixtures.push(log);
-      const result = runHook(root, postEvent(root, { filePath: file }), {
+      const result = runHook(root, "postToolUse", postEvent(root, { filePath: file }), {
         env: { HOOK_TEST_LOG: log, HOOK_FAIL_VITEST: "1" },
       });
 
@@ -321,28 +337,27 @@ describe("Copilot quality hooks", () => {
     const root = fixtureRoot;
     rmSync(path.join(root, "node_modules", "eslint"), { recursive: true, force: true });
     const file = writeSource(root, "src/missing-tool.ts", "export const value = 1;\n");
-    const result = runHook(root, postEvent(root, { filePath: file }));
+    const result = runHook(root, "postToolUse", postEvent(root, { filePath: file }));
     const output = outputObject(result);
 
     expect(result.status).toBe(0);
-    expect(output.hookSpecificOutput.additionalContext).toContain("Required local dependency");
-    expect(output.hookSpecificOutput.additionalContext).toContain("eslint");
+    expect(output.additionalContext).toContain("Required local dependency");
+    expect(output.additionalContext).toContain("eslint");
   });
 
   test("blocks on shell-written lint errors and reports the changed filename", () => {
     const root = fixtureRoot;
     writeSource(root, "src/shell-written.js", "export const broken = 1; // HOOK_LINT_ERROR\n");
     rmSync(path.join(root, "node_modules", "astro"), { recursive: true, force: true });
-    const result = runHook(root, stopEvent(root));
+    const result = runHook(root, "agentStop", stopEvent(root));
     const output = outputObject(result);
 
     expect(result.status).toBe(0);
-    expect(output.hookSpecificOutput.hookEventName).toBe("Stop");
-    expect(output.hookSpecificOutput.decision).toBe("block");
-    expect(output.hookSpecificOutput.reason).toContain("shell-written.js");
-    expect(output.hookSpecificOutput.reason).toContain("HOOK_LINT_ERROR");
-    expect(output.hookSpecificOutput.reason).toContain("Astro check could not run");
-    expect(output.hookSpecificOutput.reason).toContain("Required local dependency");
+    expect(output.decision).toBe("block");
+    expect(output.reason).toContain("shell-written.js");
+    expect(output.reason).toContain("HOOK_LINT_ERROR");
+    expect(output.reason).toContain("Astro check could not run");
+    expect(output.reason).toContain("Required local dependency");
   });
 
   test("does not block again when the Stop retry flag is set", () => {
@@ -350,7 +365,9 @@ describe("Copilot quality hooks", () => {
     writeSource(root, "src/broken.js", "export const broken = 1; // HOOK_LINT_ERROR\n");
     const log = path.join(os.tmpdir(), `copilot-agent-hook-log-${randomUUID()}.txt`);
     fixtures.push(log);
-    const result = runHook(root, stopEvent(root, { stop_hook_active: true }), { env: { HOOK_TEST_LOG: log } });
+    const result = runHook(root, "agentStop", stopEvent(root, { stop_hook_active: true }), {
+      env: { HOOK_TEST_LOG: log },
+    });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
@@ -372,7 +389,7 @@ describe("Copilot quality hooks", () => {
     git(otherRoot, ["commit", "-qm", "other repository"]);
 
     const file = path.join(otherRoot, "src", "other.js");
-    const result = runHook(root, postEvent(root, { filePath: file }), {
+    const result = runHook(root, "postToolUse", postEvent(root, { filePath: file }), {
       env: { CLAUDE_PROJECT_DIR: otherRoot },
     });
 
@@ -391,17 +408,17 @@ describe("Copilot quality hooks", () => {
     execFileSync("git", ["-C", root, "worktree", "add", "-q", "-b", "hook-test-sibling", siblingRoot, "HEAD"]);
     installToolStubs(siblingRoot);
     const siblingFile = path.join(siblingRoot, "src", "sibling.js");
-    const registered = runHook(root, postEvent(root, { filePath: siblingFile }));
+    const registered = runHook(root, "postToolUse", postEvent(root, { filePath: siblingFile }));
     expect(registered.status).toBe(0);
     expect(registered.stdout).toBe("");
 
     writeFileSync(siblingFile, "export const sibling = 1; // HOOK_LINT_ERROR\n");
-    const swept = runHook(root, stopEvent(root));
+    const swept = runHook(root, "agentStop", stopEvent(root));
     const output = outputObject(swept);
 
     expect(swept.status).toBe(0);
-    expect(output.hookSpecificOutput.decision).toBe("block");
-    expect(output.hookSpecificOutput.reason).toContain("sibling.js");
-    expect(output.hookSpecificOutput.reason).toContain("HOOK_LINT_ERROR");
+    expect(output.decision).toBe("block");
+    expect(output.reason).toContain("sibling.js");
+    expect(output.reason).toContain("HOOK_LINT_ERROR");
   }, 60_000);
 });
