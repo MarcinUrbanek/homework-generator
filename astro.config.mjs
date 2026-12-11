@@ -23,7 +23,8 @@ export default defineConfig({
       OPENROUTER_MODEL: envField.string({ context: "server", access: "secret", optional: true }),
       RESEND_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
       RESEND_FROM_EMAIL: envField.string({ context: "server", access: "secret", optional: true }),
-      PUBLIC_APP_ORIGIN: envField.string({ context: "server", access: "public", optional: true }),
+      // Runtime (not inlined at build) so each deployment sets its own origin via `wrangler secret put`.
+      PUBLIC_APP_ORIGIN: envField.string({ context: "server", access: "secret", optional: true }),
       // Self-service sign-up is off unless explicitly enabled (pre-launch: accounts are provisioned by an admin).
       SIGNUP_ENABLED: envField.boolean({ context: "server", access: "public", default: false }),
       // Read by the Worker entry (sentry.server.config.ts); Sentry stays off when unset.

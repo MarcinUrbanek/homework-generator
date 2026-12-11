@@ -203,7 +203,7 @@ npm run build
 npx wrangler deploy
 ```
 
-Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
+Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`. Also set `PUBLIC_APP_ORIGIN` (the deployed URL, used in class-invitation links) with `npx wrangler secret put PUBLIC_APP_ORIGIN`; it is read at runtime, so the value in `.dev.vars` never ends up in the production bundle.
 
 ### Invite-only accounts (sign-up disabled)
 
