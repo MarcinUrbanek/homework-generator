@@ -46,7 +46,7 @@ jobs:
       - name: Configure secrets for build and preview
         run: |
           source supabase.env
-          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env
+          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\nSIGNUP_ENABLED=true\n' "$API_URL" "$ANON_KEY" > .env
           cp .env .dev.vars
       - name: Provision E2E teacher
         run: |

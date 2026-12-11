@@ -7,6 +7,7 @@ vi.mock("astro:env/server", () => ({
   SUPABASE_KEY: undefined,
   SUPABASE_SERVICE_ROLE_KEY: undefined,
   SUPABASE_URL: undefined,
+  SIGNUP_ENABLED: false,
 }));
 
 function contextFor(values: Record<string, string>): APIContext {
@@ -20,10 +21,10 @@ function contextFor(values: Record<string, string>): APIContext {
   } as APIContext;
 }
 
-function handlerFor(error: { message: string } | null = null) {
+function handlerFor(error: { message: string } | null = null, signupEnabled = true) {
   const signUp = vi.fn().mockResolvedValue({ error });
   const createSupabaseClient = vi.fn(() => ({ auth: { signUp } }));
-  const handler = createSignUpHandler({ createSupabaseClient: createSupabaseClient as never });
+  const handler = createSignUpHandler({ createSupabaseClient: createSupabaseClient as never, signupEnabled });
 
   return { handler, signUp };
 }
@@ -33,6 +34,14 @@ async function invoke(handler: APIRoute, returnTo: string): Promise<Response> {
 }
 
 describe("POST /api/auth/signup", () => {
+  it("rejects sign-up without creating an account when sign-up is disabled", async () => {
+    const { handler, signUp } = handlerFor(null, false);
+
+    const response = await invoke(handler, "/");
+
+    expect(response.status).toBe(404);
+    expect(signUp).not.toHaveBeenCalled();
+  });
   it("carries a complete safe destination to email confirmation", async () => {
     const { handler, signUp } = handlerFor();
 

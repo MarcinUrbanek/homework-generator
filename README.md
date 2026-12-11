@@ -152,7 +152,7 @@ Users can then sign in immediately after sign-up without clicking a confirmation
 | Route                     | Description                                                                 |
 | ------------------------- | --------------------------------------------------------------------------- |
 | `/auth/signin`            | Email/password sign-in form                                                 |
-| `/auth/signup`            | Email/password sign-up form                                                 |
+| `/auth/signup`            | Email/password sign-up form (only when `SIGNUP_ENABLED=true`)               |
 | `/auth/confirm-email`     | Post-signup "check your inbox" page                                         |
 | `/`                       | Protected, role-aware starting panel (redirects anonymous users to sign-in) |
 | `/homework`               | Student's current homework list, when the account has a student role        |
@@ -204,6 +204,20 @@ npx wrangler deploy
 ```
 
 Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
+
+### Invite-only accounts (sign-up disabled)
+
+Self-service sign-up is controlled by `SIGNUP_ENABLED` (default `false`). While it is off, the sign-up links are hidden, `/auth/signup` redirects to sign-in, and `POST /api/auth/signup` returns 404. To also block direct calls to the Supabase Auth API with the public anon key, turn off **Authentication → Sign In / Providers → Allow new users to sign up** in the Supabase dashboard.
+
+Create each account with the service-role key (works even with sign-ups disabled; the account is pre-confirmed and gets the default teacher role from the database trigger):
+
+```powershell
+$env:SUPABASE_URL = "https://<project-ref>.supabase.co"
+$env:SUPABASE_SERVICE_ROLE_KEY = "<service_role key>"
+node scripts/create-user.mjs person@example.com   # prompts for the password
+```
+
+To reopen sign-up, set `SIGNUP_ENABLED=true` (for example in `wrangler.jsonc` `vars`), redeploy, and re-enable sign-ups in Supabase.
 
 ## Error tracking (Sentry, optional)
 
@@ -317,7 +331,7 @@ npm run build && npm run preview
 BASE_URL=http://localhost:4321 npm run smoke
 ```
 
-It needs a reachable Supabase instance (local or cloud) with email confirmation disabled and the repository migrations applied. The smoke signup receives the default teacher profile created by the database trigger. `npm run smoke` checks that anonymous `/` (including a query-string destination) redirects to a reachable sign-in page, sign-in returns exactly to `/`, the teacher panel contains its expected content, `/dashboard` returns 404 before and after sign-in, and sign-out restores root protection.
+It needs a reachable Supabase instance (local or cloud) with email confirmation disabled, the repository migrations applied, and the app running with `SIGNUP_ENABLED=true`. The smoke signup receives the default teacher profile created by the database trigger. `npm run smoke` checks that anonymous `/` (including a query-string destination) redirects to a reachable sign-in page, sign-in returns exactly to `/`, the teacher panel contains its expected content, `/dashboard` returns 404 before and after sign-in, and sign-out restores root protection.
 
 When the preview loads provider credentials from `.dev.vars`, set `SMOKE_CONFIGURED_PREVIEW=true` and `SMOKE_EXPECT_UNCONFIGURED_PROVIDERS=false` for the smoke run. This skips the missing-provider assertions, so the smoke does not call provider-backed routes. In PowerShell:
 

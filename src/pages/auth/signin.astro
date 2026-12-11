@@ -1,4 +1,5 @@
 ---
+import { SIGNUP_ENABLED } from "astro:env/server";
 import Layout from "@/layouts/Layout.astro";
 import SignInForm from "@/components/auth/SignInForm";
 import { returnDestination } from "@/lib/auth/return-destination";
@@ -15,12 +16,14 @@ const signupQuery = new URLSearchParams({ return_to: returnTo });
         Sign in
       </h1>
       <SignInForm serverError={error} returnTo={returnTo} client:load />
-      <p class="mt-4 text-center text-sm text-blue-100/60">
-        Don't have an account?{" "}
-        <a href={`/auth/signup?${signupQuery}`} class="text-purple-300 hover:underline">
-          Sign up
-        </a>
-      </p>
+      {SIGNUP_ENABLED && (
+        <p class="mt-4 text-center text-sm text-blue-100/60">
+          Don't have an account?{" "}
+          <a href={`/auth/signup?${signupQuery}`} class="text-purple-300 hover:underline">
+            Sign up
+          </a>
+        </p>
+      )}
     </div>
   </div>
 </Layout>
