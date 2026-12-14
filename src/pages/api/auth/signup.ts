@@ -61,6 +61,8 @@ export function createSignUpHandler(dependencies: SignUpHandlerDependencies = {}
         email: input.data.email,
         password: input.data.password,
         email_confirm: true,
+        // Read by the handle_new_user trigger so invited accounts start as students, not teachers.
+        app_metadata: { invited_role: "student" },
       });
       if (createError) {
         if (createError.code !== "email_exists") {

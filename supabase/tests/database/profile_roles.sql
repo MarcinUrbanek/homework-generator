@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(14);
 
 insert into auth.users (
   id,
@@ -17,7 +17,21 @@ insert into auth.users (
 values
   ('40000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'role-teacher@example.test', 'not-used-by-tests', now(), '{}', '{}', now(), now()),
   ('40000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'role-dual@example.test', 'not-used-by-tests', now(), '{}', '{}', now(), now()),
-  ('40000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'role-student@example.test', 'not-used-by-tests', now(), '{}', '{}', now(), now());
+  ('40000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'role-student@example.test', 'not-used-by-tests', now(), '{}', '{}', now(), now()),
+  ('40000000-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'role-invited@example.test', 'not-used-by-tests', now(), '{"invited_role":"student"}', '{}', now(), now()),
+  ('40000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'role-forged@example.test', 'not-used-by-tests', now(), '{}', '{"invited_role":"student"}', now(), now());
+
+select is(
+  (select string_agg(role, ',' order by role) from public.profile_roles where user_id = '40000000-0000-0000-0000-000000000004'),
+  'student',
+  'An account created from an invitation starts as a student, not a teacher'
+);
+
+select is(
+  (select string_agg(role, ',' order by role) from public.profile_roles where user_id = '40000000-0000-0000-0000-000000000005'),
+  'teacher',
+  'User-controlled metadata does not change the default role'
+);
 
 delete from public.profile_roles
 where user_id = '40000000-0000-0000-0000-000000000003'

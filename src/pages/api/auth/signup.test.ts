@@ -112,6 +112,7 @@ describe("POST /api/auth/signup with sign-up disabled and an invitation", () => 
       email: "student@example.test",
       password: "password",
       email_confirm: true,
+      app_metadata: { invited_role: "student" },
     });
     expect(signInWithPassword).toHaveBeenCalledWith({ email: "student@example.test", password: "password" });
     expect(signUp).not.toHaveBeenCalled();
