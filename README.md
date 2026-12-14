@@ -205,6 +205,15 @@ npx wrangler deploy
 
 Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`. Also set `PUBLIC_APP_ORIGIN` (the deployed URL, used in class-invitation links) with `npx wrangler secret put PUBLIC_APP_ORIGIN`; it is read at runtime, so the value in `.dev.vars` never ends up in the production bundle.
 
+### Automatic production deploys
+
+Every push to `master` (including merged PRs) deploys to production via the `deploy` job in `.github/workflows/ci.yml`, after the `ci` and `smoke` jobs pass. Deploys run one at a time in the `production` GitHub environment; worker runtime secrets stay in Cloudflare and are kept across deploys. Database migrations are **not** applied automatically — apply them before merging changes that need them.
+
+One-time setup — add these GitHub repository secrets (Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN` — a Cloudflare API token from the **Edit Cloudflare Workers** template.
+- `CLOUDFLARE_ACCOUNT_ID` — the account ID shown in the Cloudflare dashboard (Workers & Pages overview).
+
 ### Invite-only accounts (sign-up disabled)
 
 Self-service sign-up is controlled by `SIGNUP_ENABLED` (default `false`). While it is off, the sign-up links are hidden, `/auth/signup` redirects to sign-in, and `POST /api/auth/signup` returns 404. To also block direct calls to the Supabase Auth API with the public anon key, turn off **Authentication → Sign In / Providers → Allow new users to sign up** in the Supabase dashboard.
