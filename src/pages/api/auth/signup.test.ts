@@ -1,7 +1,7 @@
 import type { APIContext, APIRoute } from "astro";
 import { describe, expect, it, vi } from "vitest";
 
-import { createSignUpHandler } from "./signup";
+import { createSignUpHandler, type SignUpHandlerDependencies } from "./signup";
 
 vi.mock("astro:env/server", () => ({
   SUPABASE_KEY: undefined,
@@ -81,4 +81,64 @@ describe("POST /api/auth/signup", () => {
     expect(redirect.searchParams.get("error")).toBe("Account exists");
     expect(redirect.searchParams.get("return_to")).toBe("/classes/join?token=example");
   });
+});
+
+describe("POST /api/auth/signup with sign-up disabled and an invitation", () => {
+  const joinUrl = "/classes/join?token=invite";
+
+  function invitedHandlerFor(
+    status: Awaited<ReturnType<NonNullable<SignUpHandlerDependencies["resolveInvitationStatus"]>>>,
+  ) {
+    const createUser = vi.fn().mockResolvedValue({ error: null });
+    const signInWithPassword = vi.fn().mockResolvedValue({ error: null });
+    const signUp = vi.fn();
+    const resolveInvitationStatus = vi.fn().mockResolvedValue(status);
+    const handler = createSignUpHandler({
+      signupEnabled: false,
+      createSupabaseClient: (() => ({ auth: { signUp, signInWithPassword } })) as never,
+      createAdminClient: (() => ({ auth: { admin: { createUser } } })) as never,
+      resolveInvitationStatus,
+    });
+    return { handler, createUser, signInWithPassword, signUp, resolveInvitationStatus };
+  }
+
+  it("creates a confirmed account for the invited email, signs in, and returns to the invitation", async () => {
+    const { handler, createUser, signInWithPassword, signUp, resolveInvitationStatus } = invitedHandlerFor("valid");
+
+    const response = await invoke(handler, joinUrl);
+
+    expect(resolveInvitationStatus).toHaveBeenCalledWith(joinUrl, "student@example.test");
+    expect(createUser).toHaveBeenCalledWith({
+      email: "student@example.test",
+      password: "password",
+      email_confirm: true,
+    });
+    expect(signInWithPassword).toHaveBeenCalledWith({ email: "student@example.test", password: "password" });
+    expect(signUp).not.toHaveBeenCalled();
+    expect(response.headers.get("Location")).toBe(joinUrl);
+  });
+
+  it("rejects an email other than the invited one without creating an account", async () => {
+    const { handler, createUser } = invitedHandlerFor("email-mismatch");
+
+    const response = await invoke(handler, joinUrl);
+    const redirect = new URL(response.headers.get("Location") ?? "/", "http://localhost");
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(redirect.pathname).toBe("/auth/signup");
+    expect(redirect.searchParams.get("error")).toBe("Użyj adresu e-mail, na który otrzymano zaproszenie.");
+    expect(redirect.searchParams.get("return_to")).toBe(joinUrl);
+  });
+
+  it.each(["expired", "invalid", "delivery-failed"] as const)(
+    "does not create an account for a %s invitation",
+    async (status) => {
+      const { handler, createUser } = invitedHandlerFor(status);
+
+      const response = await invoke(handler, joinUrl);
+
+      expect(createUser).not.toHaveBeenCalled();
+      expect(response.headers.get("Location")).toBe(joinUrl);
+    },
+  );
 });

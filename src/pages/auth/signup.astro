@@ -2,13 +2,14 @@
 import { SIGNUP_ENABLED } from "astro:env/server";
 import Layout from "@/layouts/Layout.astro";
 import SignUpForm from "@/components/auth/SignUpForm";
+import { invitationSignupStatus } from "@/lib/auth/invitation-signup";
 import { returnDestination } from "@/lib/auth/return-destination";
 
 const error = Astro.url.searchParams.get("error");
 const returnTo = returnDestination(Astro.url.searchParams.get("return_to"));
 const signinQuery = new URLSearchParams({ return_to: returnTo });
 
-if (!SIGNUP_ENABLED) {
+if (!SIGNUP_ENABLED && (await invitationSignupStatus(returnTo)) !== "valid") {
   return Astro.redirect(`/auth/signin?${signinQuery}`);
 }
 ---

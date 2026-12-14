@@ -2,11 +2,13 @@
 import { SIGNUP_ENABLED } from "astro:env/server";
 import Layout from "@/layouts/Layout.astro";
 import SignInForm from "@/components/auth/SignInForm";
+import { invitationSignupStatus } from "@/lib/auth/invitation-signup";
 import { returnDestination } from "@/lib/auth/return-destination";
 
 const error = Astro.url.searchParams.get("error");
 const returnTo = returnDestination(Astro.url.searchParams.get("return_to"));
 const signupQuery = new URLSearchParams({ return_to: returnTo });
+const showSignup = SIGNUP_ENABLED || (await invitationSignupStatus(returnTo)) === "valid";
 ---
 
 <Layout title="Sign in">
@@ -16,7 +18,7 @@ const signupQuery = new URLSearchParams({ return_to: returnTo });
         Sign in
       </h1>
       <SignInForm serverError={error} returnTo={returnTo} client:load />
-      {SIGNUP_ENABLED && (
+      {showSignup && (
         <p class="mt-4 text-center text-sm text-blue-100/60">
           Don't have an account?{" "}
           <a href={`/auth/signup?${signupQuery}`} class="text-purple-300 hover:underline">

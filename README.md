@@ -149,15 +149,15 @@ Users can then sign in immediately after sign-up without clicking a confirmation
 
 ### Auth routes
 
-| Route                     | Description                                                                 |
-| ------------------------- | --------------------------------------------------------------------------- |
-| `/auth/signin`            | Email/password sign-in form                                                 |
-| `/auth/signup`            | Email/password sign-up form (only when `SIGNUP_ENABLED=true`)               |
-| `/auth/confirm-email`     | Post-signup "check your inbox" page                                         |
-| `/`                       | Protected, role-aware starting panel (redirects anonymous users to sign-in) |
-| `/homework`               | Student's current homework list, when the account has a student role        |
-| `/homework/:assignmentId` | One student's allocated homework and final result                           |
-| `/exercises/request`      | Teacher-only Polish exercise candidate request page                         |
+| Route                     | Description                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `/auth/signin`            | Email/password sign-in form                                                               |
+| `/auth/signup`            | Email/password sign-up form (when `SIGNUP_ENABLED=true`, or for a valid class invitation) |
+| `/auth/confirm-email`     | Post-signup "check your inbox" page                                                       |
+| `/`                       | Protected, role-aware starting panel (redirects anonymous users to sign-in)               |
+| `/homework`               | Student's current homework list, when the account has a student role                      |
+| `/homework/:assignmentId` | One student's allocated homework and final result                                         |
+| `/exercises/request`      | Teacher-only Polish exercise candidate request page                                       |
 
 Route protection is handled in `src/middleware.ts`. The homepage `/` is protected by an exact pathname match; it is not a protected prefix and does not make every route beneath `/` protected. Protected route families such as `/exercises`, `/classes`, and `/homework` use prefix matching through `PROTECTED_ROUTES`. An anonymous request to `/` redirects to `/auth/signin` with the complete path and query in `return_to` (for example, `/?source=example`); after sign-in, the user returns to that destination. The former `/dashboard` route is retired and returns 404 for both anonymous and authenticated users.
 
@@ -209,12 +209,20 @@ Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or
 
 Self-service sign-up is controlled by `SIGNUP_ENABLED` (default `false`). While it is off, the sign-up links are hidden, `/auth/signup` redirects to sign-in, and `POST /api/auth/signup` returns 404. To also block direct calls to the Supabase Auth API with the public anon key, turn off **Authentication → Sign In / Providers → Allow new users to sign up** in the Supabase dashboard.
 
+The exception is a class invitation: when `return_to` is a `/classes/join?token=…` link to a valid, delivered, unexpired invitation, the sign-in page links to sign-up and `/auth/signup` is shown. `POST /api/auth/signup` then accepts only the invited email address, creates the account pre-confirmed with the service-role key (so it works with Supabase sign-ups disabled; the invitation link already proves inbox ownership), signs the user in, and returns them to the invitation. This requires `SUPABASE_SERVICE_ROLE_KEY`.
+
 Create each account with the service-role key (works even with sign-ups disabled; the account is pre-confirmed and gets the default teacher role from the database trigger):
 
 ```powershell
 $env:SUPABASE_URL = "https://<project-ref>.supabase.co"
 $env:SUPABASE_SERVICE_ROLE_KEY = "<service_role key>"
 node scripts/create-user.mjs person@example.com   # prompts for the password
+```
+
+There is no self-service password reset. To set a new password for an existing account, use the same variables:
+
+```powershell
+node scripts/reset-password.mjs person@example.com   # prompts for the new password
 ```
 
 To reopen sign-up, set `SIGNUP_ENABLED=true` (for example in `wrangler.jsonc` `vars`), redeploy, and re-enable sign-ups in Supabase.

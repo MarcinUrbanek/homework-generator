@@ -1,5 +1,4 @@
 ---
-import { SIGNUP_ENABLED } from "astro:env/server";
 import Layout from "@/layouts/Layout.astro";
 import InvitationJoinForm from "@/components/classes/InvitationJoinForm";
 import { resolveClassInvitationStatus } from "@/lib/services/class-invitation-status";
@@ -23,9 +22,7 @@ const messages = {
   "delivery-failed": ["Zaproszenie jest niedostępne", "Poproś nauczyciela o wysłanie nowego zaproszenia."],
   valid: [
     "Zaproszenie jest gotowe",
-    SIGNUP_ENABLED
-      ? "Zaloguj się lub utwórz konto, aby wrócić do tego zaproszenia."
-      : "Zaloguj się, aby wrócić do tego zaproszenia.",
+    "Zaloguj się lub utwórz konto na adres, na który otrzymano zaproszenie, aby wrócić do tego zaproszenia.",
   ],
   "email-mismatch": [
     "To konto nie może użyć tego zaproszenia",
@@ -52,14 +49,12 @@ const [heading, message] = messages[status];
           >
             Zaloguj się
           </a>
-          {SIGNUP_ENABLED && (
-            <a
-              href={`/auth/signup?${authQuery}`}
-              class="inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-semibold"
-            >
-              Utwórz konto
-            </a>
-          )}
+          <a
+            href={`/auth/signup?${authQuery}`}
+            class="inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-semibold"
+          >
+            Utwórz konto
+          </a>
         </div>
       )}
     </section>
